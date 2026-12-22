@@ -8,7 +8,7 @@
 
 ### الطالب الأول (Student 1): قاعدة البيانات + تاب `Employees` + تاب `Reports`
 - **الملفات المسئول عنها:**
-  - تصميم الجداول والبيانات: `oracle_sql/01_schema.sql`, `oracle_sql/02_seed_data.sql`, `web-app/src/db/schemaSql.ts`
+  - تصميم الجداول والبيانات: `oracle_sql/full_oracle_demo.sql` (جزء الجداول والبيانات والتقارير), `web-app/src/db/schemaSql.ts`
   - استعلامات التقارير: `web-app/src/queries/queries.ts` (جزء الداشبورد والتقارير الـ 5)
   - الواجهات: `EmployeesView.tsx` و `ReportsView.tsx`
 - **بيشرح إيه في المناقشة؟**
@@ -20,7 +20,7 @@
 - **الملفات المسئول عنها:**
   - محرك قاعدة البيانات: `web-app/src/db/database.ts` (`initDB`, `resetDB`, `executeQuery`, `beginTransaction`, `createSavepoint`, `rollbackToSavepoint`, `commitTransaction`, `rollbackTransaction`)
   - المكونات المشتركة: `DataTable.tsx`, `StatCard.tsx`, `StatusBadge.tsx`, `SqlToggle.tsx`
-  - الواجهة والعمليات: `App.tsx` و `PayrollTransferView.tsx` و `oracle_sql/04_transactions.sql`
+  - الواجهة والعمليات: `App.tsx` و `PayrollTransferView.tsx` و `oracle_sql/full_oracle_demo.sql` (جزء الـ `SAVEPOINT` والـ `COMMIT`)
 - **بيشرح إيه في المناقشة؟**
   - التحويل المالي في **Quick Transfer** (يخصم من الخزنة + يضيف للموظف + يسجل في `payroll_transfers` كوحدة واحدة **Atomic**).
   - التعامل مع الأخطاء (لو الرصيد مش كفاية أو الحساب `FROZEN` بيعمل `ROLLBACK`).

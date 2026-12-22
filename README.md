@@ -32,11 +32,7 @@ Every view includes a collapsed **`Show SQL`** toggle to inspect the underlying 
 ```text
 smart-hr-payroll-db2/
 ├── oracle_sql/
-│   ├── 01_schema.sql               # 5-table 3NF Oracle DDL (PK, FK, Self-FK, CHECK)
-│   ├── 02_seed_data.sql            # Sample departments, employees, accounts & transfers
-│   ├── 03_queries.sql              # Directory & 5 report queries in Oracle SQL
-│   ├── 04_transactions.sql         # COMMIT, SAVEPOINT, ROLLBACK scripts
-│   └── full_oracle_demo.sql        # Single combined script for Oracle FreeSQL / Live SQL
+│   └── full_oracle_demo.sql        # Complete Oracle SQL script (schema, seed, 5 reports & SAVEPOINT demo)
 ├── web-app/
 │   ├── public/sql-wasm.wasm        # Local WASM runtime for offline browser SQL
 │   ├── src/

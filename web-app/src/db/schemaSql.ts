@@ -1,5 +1,5 @@
 /**
- * SQLite-compatible DDL & Seed SQL mirroring oracle_sql/01_schema.sql and 02_seed_data.sql.
+ * SQLite-compatible DDL & Seed SQL mirroring oracle_sql/full_oracle_demo.sql.
  * All constraints (PRIMARY KEY, FOREIGN KEY, SELF-FK, UNIQUE, CHECK, DEFAULT)
  * are preserved identically for authentic live browser execution.
  */
