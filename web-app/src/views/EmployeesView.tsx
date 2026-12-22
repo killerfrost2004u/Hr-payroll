@@ -1,38 +1,37 @@
 import React, { useMemo, useState } from 'react';
 import { Banknote, Building2, CheckCircle2, Search, Users } from 'lucide-react';
 import { DataTable } from '../components/DataTable';
-import { SqlPreviewPanel } from '../components/SqlPreviewPanel';
+import { SqlToggle } from '../components/SqlToggle';
 import { StatCard } from '../components/StatCard';
 import { executeQuery } from '../db/database';
 import type { DbStats } from '../db/types';
 import {
-  DASHBOARD_DIRECTORY_QUERY,
   DASHBOARD_STATS_QUERY,
-  DEPARTMENT_FILTER_QUERY,
-} from '../queries/hrQueries';
+  DEPARTMENT_OPTIONS_QUERY,
+  EMPLOYEES_DIRECTORY_QUERY,
+} from '../queries/queries';
 import { formatCurrency } from '../utils/formatters';
 
-interface OverviewViewProps {
+interface EmployeesViewProps {
   dbVersion: number;
 }
 
 /**
- * Tab 1: HR & Accounts Overview.
- * Reads live KPI metrics and the joined Employee + Department + Bank Account directory
- * directly from SQLite WASM.
+ * Tab 1: Employees & Accounts Directory.
+ * Displays 4 summary KPIs and a searchable, filterable employee roster.
  */
-export const OverviewView: React.FC<OverviewViewProps> = ({ dbVersion }) => {
+export const EmployeesView: React.FC<EmployeesViewProps> = ({ dbVersion }) => {
   const [searchText, setSearchText] = useState('');
   const [deptFilter, setDeptFilter] = useState('ALL');
 
   const stats: DbStats = useMemo(() => {
-    const res = executeQuery(DASHBOARD_STATS_QUERY.sqliteSql);
+    const res = executeQuery(DASHBOARD_STATS_QUERY);
     if (!res.ok || res.result.rows.length === 0) {
       return {
         employeeCount: 0,
         treasuryBalance: 0,
         monthlyPayrollTotal: 0,
-        committedTransfersCount: 0,
+        completedTransfersCount: 0,
       };
     }
     const row = res.result.rows[0];
@@ -40,12 +39,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ dbVersion }) => {
       employeeCount: Number(row[0] ?? 0),
       treasuryBalance: Number(row[1] ?? 0),
       monthlyPayrollTotal: Number(row[2] ?? 0),
-      committedTransfersCount: Number(row[3] ?? 0),
+      completedTransfersCount: Number(row[3] ?? 0),
     };
   }, [dbVersion]);
 
   const departments = useMemo(() => {
-    const res = executeQuery(DEPARTMENT_FILTER_QUERY);
+    const res = executeQuery(DEPARTMENT_OPTIONS_QUERY);
     if (!res.ok) {
       return [];
     }
@@ -57,7 +56,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ dbVersion }) => {
 
   const directoryResponse = useMemo(() => {
     const trimmed = searchText.trim();
-    return executeQuery(DASHBOARD_DIRECTORY_QUERY.sqliteSql, [
+    return executeQuery(EMPLOYEES_DIRECTORY_QUERY.sql, [
       trimmed,
       trimmed,
       deptFilter,
@@ -72,28 +71,28 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ dbVersion }) => {
         <StatCard
           label="Active Employees"
           value={String(stats.employeeCount)}
-          subtitle="Includes 1 unassigned consultant (NULL dept)"
+          subtitle="Total active staff"
           icon={<Users size={18} />}
           tone="blue"
         />
         <StatCard
-          label="Company Treasury (ACC-COMP-001)"
+          label="Company Treasury"
           value={formatCurrency(stats.treasuryBalance)}
-          subtitle="Live SQLite balance (CHECK >= 0)"
+          subtitle="Available company funds"
           icon={<Building2 size={18} />}
           tone="emerald"
         />
         <StatCard
-          label="Monthly Base Payroll"
+          label="Monthly Payroll"
           value={formatCurrency(stats.monthlyPayrollTotal)}
-          subtitle="SUM(employees.salary)"
+          subtitle="Total monthly base salaries"
           icon={<Banknote size={18} />}
           tone="amber"
         />
         <StatCard
-          label="Committed Transfers"
-          value={String(stats.committedTransfersCount)}
-          subtitle="Audit entries in payroll_transfers"
+          label="Completed Transfers"
+          value={String(stats.completedTransfersCount)}
+          subtitle="Successful payroll payouts"
           icon={<CheckCircle2 size={18} />}
           tone="slate"
         />
@@ -101,33 +100,16 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ dbVersion }) => {
 
       <section className="card">
         <div className="card__header">
-          <div>
-            <h2 className="card__title">Employee &amp; Payroll Account Directory</h2>
-            <p className="card__subtitle">
-              Live 3-table join (<code>employees</code> LEFT JOIN <code>departments</code> INNER
-              JOIN <code>bank_accounts</code>). Notice Emp #110 has{' '}
-              <strong>UNASSIGNED</strong> department &amp; <strong>FROZEN</strong> account.
-            </p>
-          </div>
+          <h2 className="card__title">Employee &amp; Account Directory</h2>
         </div>
 
         <div className="toolbar" style={{ marginBottom: 14 }}>
-          <div className="toolbar__grow" style={{ position: 'relative' }}>
-            <Search
-              size={15}
-              style={{
-                position: 'absolute',
-                left: 10,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                color: '#64748b',
-              }}
-            />
+          <div className="toolbar__grow search-box">
+            <Search size={15} className="search-box__icon" />
             <input
               id="emp-search-input"
               type="text"
-              className="input"
-              style={{ width: '100%', paddingLeft: 32 }}
+              className="input search-box__input"
               placeholder="Search employee name or job title..."
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
@@ -147,7 +129,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ dbVersion }) => {
                 {dept.name}
               </option>
             ))}
-            <option value="UNASSIGNED">Unassigned (NULL dept_id)</option>
+            <option value="UNASSIGNED">Unassigned</option>
           </select>
         </div>
 
@@ -155,21 +137,17 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ dbVersion }) => {
           <DataTable
             columns={directoryResponse.result.columns}
             rows={directoryResponse.result.rows}
-            emptyMessage="No employees match your current search or department filter."
+            emptyMessage="No employees match your search or department filter."
           />
         ) : (
           <div className="alert alert--error">{directoryResponse.error}</div>
         )}
-      </section>
 
-      <SqlPreviewPanel
-        title="Live Directory Query (Overview)"
-        oracleSql={DASHBOARD_DIRECTORY_QUERY.oracleSql}
-        sqliteSql={DASHBOARD_DIRECTORY_QUERY.sqliteSql}
-        oracleNote={DASHBOARD_DIRECTORY_QUERY.oracleNote}
-        durationMs={directoryResponse.ok ? directoryResponse.result.durationMs : undefined}
-        rowCount={directoryResponse.ok ? directoryResponse.result.rowCount : undefined}
-      />
+        <SqlToggle
+          sql={EMPLOYEES_DIRECTORY_QUERY.sql}
+          oracleNote={EMPLOYEES_DIRECTORY_QUERY.oracleNote}
+        />
+      </section>
     </div>
   );
 };

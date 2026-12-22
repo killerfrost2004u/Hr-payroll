@@ -1,7 +1,7 @@
 import type { SqlValue } from '../db/types';
 
 /**
- * Pure formatting helpers used across components and views (DRY).
+ * Pure formatting helpers shared across views and DataTable (DRY).
  */
 
 /** Formats numeric amounts as clean EGP currency with tabular alignment. */
@@ -13,14 +13,6 @@ export function formatCurrency(amount: number | null | undefined): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })} EGP`;
-}
-
-/** Formats decimal commission rates (e.g. 0.1 -> "10%"). */
-export function formatPercent(rate: number | null | undefined): string {
-  if (rate === null || rate === undefined || Number.isNaN(rate)) {
-    return '0%';
-  }
-  return `${Math.round(rate * 100)}%`;
 }
 
 /** Formats a generic SQLite cell value for clean display in DataTable. */
@@ -36,10 +28,8 @@ export function formatCellValue(value: SqlValue, columnName: string): string {
     const isMoneyColumn =
       colLower.includes('salary') ||
       colLower.includes('balance') ||
-      colLower.includes('budget') ||
       colLower.includes('payroll') ||
       colLower.includes('amount') ||
-      colLower.includes('comp') ||
       colLower.includes('above_avg');
 
     if (isMoneyColumn) {
@@ -53,7 +43,7 @@ export function formatCellValue(value: SqlValue, columnName: string): string {
   return String(value);
 }
 
-/** Formats current local time for transaction audit log entries. */
+/** Formats current local time for activity log entries. */
 export function formatTimeNow(): string {
   return new Date().toLocaleTimeString('en-GB', {
     hour12: false,

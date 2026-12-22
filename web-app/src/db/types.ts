@@ -1,6 +1,5 @@
 /**
- * Shared TypeScript interfaces for the Database Engine, Query Catalog, and Views.
- * Keeping strict types here prevents `any` leakage across the application.
+ * Strict TypeScript interfaces shared across the DB layer, queries, and UI views.
  */
 
 export type SqlValue = string | number | null | Uint8Array;
@@ -20,10 +19,9 @@ export type NonQueryExecutionResponse =
   | { ok: true; changes: number; durationMs: number }
   | { ok: false; error: string };
 
-export interface TxLogEntry {
+export interface ActivityLogEntry {
   id: number;
   timestamp: string;
-  sql: string;
   outcome: 'SUCCESS' | 'ERROR' | 'INFO';
   message: string;
 }
@@ -36,25 +34,13 @@ export interface BankAccountRow {
   emp_id: number | null;
   balance: number;
   status: 'ACTIVE' | 'FROZEN';
-  salary?: number | null;
-  job_title?: string | null;
-}
-
-export interface TransferRow {
-  transfer_id: number;
-  from_account_no: string;
-  to_account_no: string;
-  recipient_name: string;
-  amount: number;
-  transfer_type: 'SALARY' | 'BONUS' | 'ADJUSTMENT';
-  status: 'COMMITTED' | 'ROLLED_BACK' | 'FAILED';
-  note: string | null;
-  created_at: string;
+  salary: number | null;
+  job_title: string | null;
 }
 
 export interface DbStats {
   employeeCount: number;
   treasuryBalance: number;
   monthlyPayrollTotal: number;
-  committedTransfersCount: number;
+  completedTransfersCount: number;
 }

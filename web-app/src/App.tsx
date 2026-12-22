@@ -1,38 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import {
-  ArrowRightLeft,
-  Cpu,
-  Database,
-  LayoutDashboard,
-  Lock,
-  RotateCcw,
-  Terminal,
-} from 'lucide-react';
+import { ArrowRightLeft, BarChart3, Building2, RotateCcw, Users } from 'lucide-react';
 import { initDB, resetDB } from './db/database';
-import { ArchitectureView } from './views/ArchitectureView';
-import { ConcurrencyView } from './views/ConcurrencyView';
-import { OverviewView } from './views/OverviewView';
+import { EmployeesView } from './views/EmployeesView';
 import { PayrollTransferView } from './views/PayrollTransferView';
-import { SqlExplorerView } from './views/SqlExplorerView';
+import { ReportsView } from './views/ReportsView';
 
-type ActiveTab = 'overview' | 'sql' | 'payroll' | 'concurrency' | 'architecture';
+type ActiveTab = 'employees' | 'reports' | 'payroll';
 
-interface NavTab {
-  id: ActiveTab;
-  label: string;
-  icon: React.ReactNode;
-}
-
-const NAV_TABS: NavTab[] = [
-  { id: 'overview', label: '1. HR & Accounts Overview', icon: <LayoutDashboard size={16} /> },
-  { id: 'sql', label: '2. SQL Explorer (Lec 1–4)', icon: <Terminal size={16} /> },
-  { id: 'payroll', label: '3. Payroll & ACID (Lec 7)', icon: <ArrowRightLeft size={16} /> },
-  { id: 'concurrency', label: '4. Concurrency & Locks (Lec 8–11)', icon: <Lock size={16} /> },
-  { id: 'architecture', label: '5. Oracle Arch & Big Data (Lec 5,6,12)', icon: <Cpu size={16} /> },
+const NAV_TABS: { id: ActiveTab; label: string; icon: React.ReactNode }[] = [
+  { id: 'employees', label: 'Employees', icon: <Users size={16} /> },
+  { id: 'reports', label: 'Reports', icon: <BarChart3 size={16} /> },
+  { id: 'payroll', label: 'Payroll Transfer', icon: <ArrowRightLeft size={16} /> },
 ];
 
 export function App(): React.ReactElement {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('employees');
   const [dbReady, setDbReady] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
   const [dbVersion, setDbVersion] = useState(0);
@@ -56,7 +38,7 @@ export function App(): React.ReactElement {
     };
   }, []);
 
-  async function handleResetDemoDb(): Promise<void> {
+  async function handleResetData(): Promise<void> {
     setResetting(true);
     try {
       await resetDB();
@@ -79,35 +61,24 @@ export function App(): React.ReactElement {
         <div className="app-header__inner">
           <div className="brand">
             <div className="brand__icon">
-              <Database size={22} />
+              <Building2 size={20} />
             </div>
-            <div>
-              <h1 className="brand__title">Smart HR &amp; Payroll Transfer System</h1>
-              <p className="brand__subtitle">
-                Database II (Oracle SQL, ACID Transactions, Concurrency &amp; Big Data)
-              </p>
-            </div>
+            <h1 className="brand__title">Smart HR &amp; Payroll</h1>
           </div>
 
-          <div className="header-actions">
-            <span className="offline-pill" title="Runs locally in browser via sql-wasm.wasm">
-              <span className="offline-dot" />
-              SQLite WASM • Offline Ready
-            </span>
-            <button
-              type="button"
-              className="btn btn--ghost-light"
-              onClick={handleResetDemoDb}
-              disabled={!dbReady || resetting}
-            >
-              <RotateCcw size={15} />
-              {resetting ? 'Resetting...' : 'Reset Demo DB'}
-            </button>
-          </div>
+          <button
+            type="button"
+            className="btn btn--ghost-light"
+            onClick={handleResetData}
+            disabled={!dbReady || resetting}
+          >
+            <RotateCcw size={15} />
+            {resetting ? 'Resetting...' : 'Reset Data'}
+          </button>
         </div>
       </header>
 
-      <nav className="tab-nav" aria-label="Course Modules">
+      <nav className="tab-nav" aria-label="Main Navigation">
         <div className="tab-nav__inner">
           {NAV_TABS.map((tab) => (
             <button
@@ -126,32 +97,25 @@ export function App(): React.ReactElement {
       <main className="app-main">
         {dbError ? (
           <div className="alert alert--error">
-            <strong>Database Initialization Error:</strong> {dbError}
+            <strong>Error:</strong> {dbError}
           </div>
         ) : !dbReady ? (
           <div className="card" style={{ textAlign: 'center', padding: 40 }}>
-            Loading local SQLite WASM engine...
+            Initializing application...
           </div>
         ) : (
           <>
-            {activeTab === 'overview' && <OverviewView dbVersion={dbVersion} />}
-            {activeTab === 'sql' && <SqlExplorerView dbVersion={dbVersion} />}
+            {activeTab === 'employees' && <EmployeesView dbVersion={dbVersion} />}
+            {activeTab === 'reports' && <ReportsView dbVersion={dbVersion} />}
             {activeTab === 'payroll' && (
               <PayrollTransferView
                 dbVersion={dbVersion}
                 onDatabaseMutated={handleDatabaseMutated}
               />
             )}
-            {activeTab === 'concurrency' && <ConcurrencyView />}
-            {activeTab === 'architecture' && <ArchitectureView />}
           </>
         )}
       </main>
-
-      <footer className="app-footer">
-        Smart HR &amp; Payroll Transfer System • Computer Engineering — Database II Project • 100%
-        Offline Browser Engine + Authentic Oracle SQL Scripts
-      </footer>
     </div>
   );
 }

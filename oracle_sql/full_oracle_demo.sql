@@ -1,12 +1,12 @@
 -- ============================================================================
--- File: full_oracle_demo.sql
--- Project: Smart HR & Payroll Transfer System (Database II — Oracle SQL)
--- Description: Single self-contained script ready to paste & run in Oracle Live SQL.
---              Safely drops prior demo tables, builds schema, loads seed data,
---              runs Lecture 1-4 queries, and demonstrates Lecture 7 SAVEPOINT/COMMIT.
+-- Smart HR and Payroll — Clean Oracle SQL Demo Script
+-- Ready to paste and run in Oracle FreeSQL / Oracle Live SQL.
+-- Includes: Schema (5 tables), Seed Data, 5 Business Reports, and SAVEPOINT Demo.
 -- ============================================================================
 
--- 0. Safe Cleanup (Ignores ORA-00942 if tables do not exist yet)
+SET DEFINE OFF;
+
+-- 0. Safe Cleanup (so re-running the script never fails)
 BEGIN
     FOR t IN (
         SELECT table_name
@@ -18,7 +18,7 @@ BEGIN
 END;
 /
 
--- 1. DDL: Create Normalized 3NF Tables
+-- 1. Create Tables (Normalized 3NF Schema)
 CREATE TABLE departments (
     dept_id    NUMBER(4)     CONSTRAINT pk_departments PRIMARY KEY,
     dept_name  VARCHAR2(50)  CONSTRAINT nn_dept_name NOT NULL CONSTRAINT uq_dept_name UNIQUE,
@@ -68,12 +68,12 @@ CREATE TABLE former_employees (
     dept_name   VARCHAR2(50)  CONSTRAINT nn_femp_dept  NOT NULL
 );
 
--- 2. DML: Seed Sample HR, Bank Accounts, Transfers & Former Staff
-INSERT INTO departments VALUES (10, 'Engineering',        'Cairo',         500000.00);
-INSERT INTO departments VALUES (20, 'Finance & Payroll',  'Alexandria',    300000.00);
-INSERT INTO departments VALUES (30, 'Human Resources',    'Cairo',         200000.00);
-INSERT INTO departments VALUES (40, 'Data & AI',          'Smart Village', 450000.00);
-INSERT INTO departments VALUES (50, 'Legal & Compliance', 'New Capital',   150000.00);
+-- 2. Seed Sample HR and Accounts Data
+INSERT INTO departments VALUES (10, 'Engineering',                         'Cairo',         500000.00);
+INSERT INTO departments VALUES (20, 'Finance ' || CHR(38) || ' Payroll',  'Alexandria',    300000.00);
+INSERT INTO departments VALUES (30, 'Human Resources',                     'Cairo',         200000.00);
+INSERT INTO departments VALUES (40, 'Data ' || CHR(38) || ' AI',          'Smart Village', 450000.00);
+INSERT INTO departments VALUES (50, 'Legal ' || CHR(38) || ' Compliance', 'New Capital',   150000.00);
 
 INSERT INTO employees VALUES (101, 'Ahmed',   'Hassan',  'ahmed.hassan@smarttech.eg',  'Chief Executive Officer', 28000.00, NULL, TO_DATE('2020-01-15', 'YYYY-MM-DD'), 10, NULL);
 INSERT INTO employees VALUES (102, 'Sara',    'Mansour', 'sara.mansour@smarttech.eg',  'Engineering Manager',     21000.00, 0.10, TO_DATE('2021-03-01', 'YYYY-MM-DD'), 10, 101);
@@ -110,77 +110,100 @@ VALUES (4, 1, 4,  2500.00, 'BONUS',  'COMMITTED', 'Q1 Release Excellence Bonus -
 INSERT INTO former_employees VALUES (201, 'Mostafa', 'Samir',  'mostafa.samir@smarttech.eg',  'Engineering');
 INSERT INTO former_employees VALUES (202, 'Laila',   'Fathy',  'laila.fathy@smarttech.eg',    'Human Resources');
 INSERT INTO former_employees VALUES (103, 'Omar',    'Khaled', 'omar.khaled@smarttech.eg',    'Engineering');
-INSERT INTO former_employees VALUES (108, 'Youssef', 'Tarek',  'youssef.tarek@smarttech.eg',  'Data & AI');
+INSERT INTO former_employees VALUES (108, 'Youssef', 'Tarek',  'youssef.tarek@smarttech.eg',  'Data ' || CHR(38) || ' AI');
 
 COMMIT;
 
--- 3. Lecture 1-2 Verification: Functions & Department Aggregates
-SELECT emp_id,
-       UPPER(last_name) || ', ' || first_name           AS full_name,
-       ROUND(salary * (1 + NVL(commission_pct, 0)), 2)  AS total_monthly_comp,
-       CASE
-           WHEN salary >= 20000 THEN 'Executive / Lead'
-           WHEN salary >= 15000 THEN 'Senior Tier'
-           ELSE 'Associate'
-       END AS pay_grade
-FROM employees
-ORDER BY total_monthly_comp DESC;
+-- ============================================================================
+-- 3. The 5 Business Reports (Matching the Web App Reports Tab)
+-- ============================================================================
 
-SELECT d.dept_name,
-       COUNT(e.emp_id)         AS headcount,
-       ROUND(AVG(e.salary), 2) AS avg_salary,
-       SUM(e.salary)           AS total_payroll
+-- Report 1: Department Payroll Summary (GROUP BY + HAVING)
+SELECT d.dept_id AS Dept_ID,
+       d.dept_name AS Department,
+       COUNT(e.emp_id) AS Headcount,
+       MIN(e.salary) AS Min_Salary,
+       MAX(e.salary) AS Max_Salary,
+       ROUND(AVG(e.salary), 2) AS Avg_Salary,
+       SUM(e.salary) AS Total_Payroll
 FROM departments d
 JOIN employees e ON d.dept_id = e.dept_id
-GROUP BY d.dept_name
+GROUP BY d.dept_id, d.dept_name
 HAVING SUM(e.salary) >= 30000
-ORDER BY total_payroll DESC;
+ORDER BY Total_Payroll DESC;
 
--- 4. Lecture 3 Verification: FULL OUTER JOIN & SELF JOIN
-SELECT e.emp_id,
-       e.first_name || ' ' || e.last_name AS employee_name,
-       d.dept_name
-FROM employees e
-FULL OUTER JOIN departments d ON e.dept_id = d.dept_id
-ORDER BY d.dept_id NULLS LAST, e.emp_id NULLS LAST;
-
-SELECT e.emp_id,
-       e.first_name || ' ' || e.last_name                        AS employee_name,
-       NVL(m.first_name || ' ' || m.last_name, 'Top Management') AS manager_name
+-- Report 2: Manager Hierarchy (SELF JOIN + NVL)
+SELECT e.emp_id AS ID,
+       e.first_name || ' ' || e.last_name AS Employee,
+       e.job_title AS Job_Title,
+       NVL(m.first_name || ' ' || m.last_name, 'Top Management') AS Manager
 FROM employees e
 LEFT OUTER JOIN employees m ON e.manager_id = m.emp_id
 ORDER BY e.emp_id;
 
--- 5. Lecture 4 Verification: Subquery & Set Operators (INTERSECT & MINUS)
-SELECT emp_id, first_name, last_name, salary
+-- Report 3: Above-Average Salaries (Single-Row Subquery)
+SELECT emp_id AS ID,
+       first_name || ' ' || last_name AS Employee,
+       job_title AS Job_Title,
+       salary AS Salary_EGP,
+       ROUND(salary - (SELECT AVG(salary) FROM employees), 2) AS Above_Avg_By
 FROM employees
 WHERE salary > (SELECT AVG(salary) FROM employees)
 ORDER BY salary DESC;
 
-SELECT emp_id, first_name, last_name FROM employees
+-- Report 4a: Full Staff History (UNION)
+SELECT emp_id AS ID, first_name || ' ' || last_name AS Full_Name, email AS Email
+FROM employees
+UNION
+SELECT emp_id AS ID, first_name || ' ' || last_name AS Full_Name, email AS Email
+FROM former_employees
+ORDER BY ID;
+
+-- Report 4b: Rehired Staff Only (INTERSECT)
+SELECT emp_id AS ID, first_name || ' ' || last_name AS Full_Name, email AS Email
+FROM employees
 INTERSECT
-SELECT emp_id, first_name, last_name FROM former_employees;
+SELECT emp_id AS ID, first_name || ' ' || last_name AS Full_Name, email AS Email
+FROM former_employees
+ORDER BY ID;
 
-SELECT emp_id, first_name, last_name FROM employees
-MINUS
-SELECT emp_id, first_name, last_name FROM former_employees;
+-- Report 5: Unassigned Staff and Empty Departments (LEFT OUTER JOIN)
+SELECT 'Unassigned Employee' AS Finding,
+       e.first_name || ' ' || e.last_name AS Name,
+       e.job_title AS Detail
+FROM employees e
+LEFT OUTER JOIN departments d ON e.dept_id = d.dept_id
+WHERE e.dept_id IS NULL
+UNION ALL
+SELECT 'Empty Department' AS Finding,
+       d.dept_name AS Name,
+       d.location AS Detail
+FROM departments d
+LEFT OUTER JOIN employees e ON d.dept_id = e.dept_id
+WHERE e.emp_id IS NULL;
 
--- 6. Lecture 7 Verification: Atomic Transfer + SAVEPOINT Partial Rollback
+-- ============================================================================
+-- 4. Payroll Transfer Transaction Demo (SAVEPOINT + ROLLBACK TO SAVEPOINT + COMMIT)
+-- ============================================================================
+
+-- Step 1: Deduct Nour El-Din's 15,000 EGP salary from Treasury and credit Nour
 UPDATE bank_accounts SET balance = balance - 15000.00 WHERE account_id = 1;
 UPDATE bank_accounts SET balance = balance + 15000.00 WHERE account_id = 5;
 INSERT INTO payroll_transfers (transfer_id, from_account_id, to_account_id, amount, transfer_type, status, note)
-VALUES (5, 1, 5, 15000.00, 'SALARY', 'COMMITTED', 'Live SQL Demo Salary - Nour El-Din');
+VALUES (5, 1, 5, 15000.00, 'SALARY', 'COMMITTED', 'Monthly Salary - Nour El-Din');
 
+-- Step 2: Create a Savepoint after salary succeeds
 SAVEPOINT sp_after_salary;
 
--- Accidental 50,000 bonus that will be rolled back to savepoint
+-- Step 3: Apply an accidental 50,000 EGP bonus
 UPDATE bank_accounts SET balance = balance - 50000.00 WHERE account_id = 1;
 UPDATE bank_accounts SET balance = balance + 50000.00 WHERE account_id = 5;
 
+-- Step 4: Undo ONLY the bonus back to the savepoint, then COMMIT the salary
 ROLLBACK TO SAVEPOINT sp_after_salary;
 COMMIT;
 
--- Final Balance Check (Treasury should be 235,000.00; Nour El-Din should be 34,500.00)
+-- Final Check: Treasury = 235,000.00 | Nour El-Din = 34,500.00
 SELECT account_no, owner_name, balance, status
 FROM bank_accounts
 WHERE account_id IN (1, 5)

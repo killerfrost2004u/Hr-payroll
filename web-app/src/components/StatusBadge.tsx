@@ -7,38 +7,19 @@ interface StatusBadgeProps {
   tone?: BadgeTone;
 }
 
-/** Maps common domain statuses to semantic visual tones automatically. */
+/** Maps domain and transaction statuses to clean visual pills. */
 function inferTone(label: string): BadgeTone {
   const upper = label.toUpperCase();
-  if (
-    upper === 'ACTIVE' ||
-    upper === 'COMMITTED' ||
-    upper === 'SUCCESS' ||
-    upper === 'COMPATIBLE' ||
-    upper === 'PREVENTED'
-  ) {
+  if (upper === 'ACTIVE' || upper === 'COMMITTED') {
     return 'success';
   }
-  if (
-    upper === 'FROZEN' ||
-    upper === 'FAILED' ||
-    upper === 'ABORTED' ||
-    upper === 'DEADLOCK' ||
-    upper === 'ERROR' ||
-    upper === 'CONFLICT'
-  ) {
+  if (upper === 'FROZEN' || upper === 'FAILED') {
     return 'danger';
   }
-  if (
-    upper === 'ROLLED_BACK' ||
-    upper === 'WAITING' ||
-    upper === 'TX ACTIVE' ||
-    upper === 'HOLDING_LOCK' ||
-    upper === 'POSSIBLE'
-  ) {
+  if (upper === 'IN PROGRESS' || upper === 'ROLLED BACK' || upper === 'ROLLED_BACK') {
     return 'warning';
   }
-  if (upper === 'RUNNING' || upper === 'INFO' || upper === 'COMPANY') {
+  if (upper === 'SALARY' || upper === 'BONUS') {
     return 'info';
   }
   return 'neutral';

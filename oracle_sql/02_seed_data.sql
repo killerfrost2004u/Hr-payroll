@@ -6,12 +6,14 @@
 --              and rehired staff for Set Operators.
 -- ============================================================================
 
+SET DEFINE OFF;
+
 -- 1. Insert Departments (Dept 50 intentionally has 0 employees for OUTER JOIN demos)
 INSERT INTO departments (dept_id, dept_name, location, budget) VALUES (10, 'Engineering',        'Cairo',         500000.00);
-INSERT INTO departments (dept_id, dept_name, location, budget) VALUES (20, 'Finance & Payroll',  'Alexandria',    300000.00);
-INSERT INTO departments (dept_id, dept_name, location, budget) VALUES (30, 'Human Resources',    'Cairo',         200000.00);
-INSERT INTO departments (dept_id, dept_name, location, budget) VALUES (40, 'Data & AI',          'Smart Village', 450000.00);
-INSERT INTO departments (dept_id, dept_name, location, budget) VALUES (50, 'Legal & Compliance', 'New Capital',   150000.00);
+INSERT INTO departments (dept_id, dept_name, location, budget) VALUES (20, 'Finance ' || CHR(38) || ' Payroll',  'Alexandria',    300000.00);
+INSERT INTO departments (dept_id, dept_name, location, budget) VALUES (30, 'Human Resources',                     'Cairo',         200000.00);
+INSERT INTO departments (dept_id, dept_name, location, budget) VALUES (40, 'Data ' || CHR(38) || ' AI',          'Smart Village', 450000.00);
+INSERT INTO departments (dept_id, dept_name, location, budget) VALUES (50, 'Legal ' || CHR(38) || ' Compliance', 'New Capital',   150000.00);
 
 -- 2. Insert Employees (Ordered top-down so Self-FK manager_id always references an existing row)
 -- Emp 101: CEO (manager_id IS NULL)
@@ -106,6 +108,6 @@ INSERT INTO former_employees (emp_id, first_name, last_name, email, dept_name)
 VALUES (103, 'Omar',    'Khaled', 'omar.khaled@smarttech.eg',    'Engineering');
 
 INSERT INTO former_employees (emp_id, first_name, last_name, email, dept_name)
-VALUES (108, 'Youssef', 'Tarek',  'youssef.tarek@smarttech.eg',  'Data & AI');
+VALUES (108, 'Youssef', 'Tarek',  'youssef.tarek@smarttech.eg',  'Data ' || CHR(38) || ' AI');
 
 COMMIT;
