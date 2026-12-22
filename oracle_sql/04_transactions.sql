@@ -1,5 +1,5 @@
 -- ============================================================================
--- File: 04_lec7_to_11_tx.sql
+-- File: 04_transactions.sql
 -- Project: Smart HR & Payroll
 -- Description: Basic Transaction Control (COMMIT, SAVEPOINT, ROLLBACK).
 -- ============================================================================

@@ -20,7 +20,7 @@
 - **الملفات المسئول عنها:**
   - محرك قاعدة البيانات: `web-app/src/db/database.ts` (`initDB`, `resetDB`, `executeQuery`, `beginTransaction`, `createSavepoint`, `rollbackToSavepoint`, `commitTransaction`, `rollbackTransaction`)
   - المكونات المشتركة: `DataTable.tsx`, `StatCard.tsx`, `StatusBadge.tsx`, `SqlToggle.tsx`
-  - الواجهة والعمليات: `App.tsx` و `PayrollTransferView.tsx` و `oracle_sql/04_lec7_to_11_tx.sql`
+  - الواجهة والعمليات: `App.tsx` و `PayrollTransferView.tsx` و `oracle_sql/04_transactions.sql`
 - **بيشرح إيه في المناقشة؟**
   - التحويل المالي في **Quick Transfer** (يخصم من الخزنة + يضيف للموظف + يسجل في `payroll_transfers` كوحدة واحدة **Atomic**).
   - التعامل مع الأخطاء (لو الرصيد مش كفاية أو الحساب `FROZEN` بيعمل `ROLLBACK`).

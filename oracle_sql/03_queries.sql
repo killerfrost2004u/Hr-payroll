@@ -1,7 +1,7 @@
 -- ============================================================================
--- File: 03_lec1_to_4_queries.sql
+-- File: 03_queries.sql
 -- Project: Smart HR & Payroll
--- Description: Clean Oracle SQL queries covering Lectures 1-4 (Basic SELECT,
+-- Description: Clean Oracle SQL queries (Basic SELECT,
 --              Functions, GROUP BY/HAVING, Joins, Single-Row Subquery, Set Ops).
 -- ============================================================================
 

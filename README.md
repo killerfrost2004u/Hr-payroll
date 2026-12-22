@@ -34,8 +34,8 @@ smart-hr-payroll-db2/
 ├── oracle_sql/
 │   ├── 01_schema.sql               # 5-table 3NF Oracle DDL (PK, FK, Self-FK, CHECK)
 │   ├── 02_seed_data.sql            # Sample departments, employees, accounts & transfers
-│   ├── 03_lec1_to_4_queries.sql    # Directory & 5 report queries in Oracle SQL
-│   ├── 04_lec7_to_11_tx.sql        # COMMIT, SAVEPOINT, ROLLBACK scripts
+│   ├── 03_queries.sql              # Directory & 5 report queries in Oracle SQL
+│   ├── 04_transactions.sql         # COMMIT, SAVEPOINT, ROLLBACK scripts
 │   └── full_oracle_demo.sql        # Single combined script for Oracle FreeSQL / Live SQL
 ├── web-app/
 │   ├── public/sql-wasm.wasm        # Local WASM runtime for offline browser SQL

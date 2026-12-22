@@ -73,7 +73,7 @@ CREATE TABLE payroll_transfers (
 );
 
 -- 5. FORMER_EMPLOYEES Table
--- Archive table used in Lecture 4 Set Operator demonstrations (UNION, INTERSECT, MINUS).
+-- Archive table used for Set Operator queries (UNION, INTERSECT, MINUS).
 -- Intentionally retains two rehired staff members (103, 108) for INTERSECT demos.
 CREATE TABLE former_employees (
     emp_id      NUMBER(6)     CONSTRAINT pk_former_emp PRIMARY KEY,
