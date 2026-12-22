@@ -40,7 +40,7 @@
      2. `Manager Hierarchy`: `SELF JOIN` بين الموظف ومديره.
      3. `Above-Average Salaries`: `Subquery` للموظفين اللي مرتبهم أعلى من المتوسط.
      4. `Full Staff History`: `UNION` للموظفين الحاليين والسابقين + زرار `Rehired Only (INTERSECT)`.
-     5. `Unassigned Staff & Empty Departments`: `LEFT OUTER JOIN` بيطلع الموظف اللي بدون قسم والقسم الفاضي (`Legal & Compliance`).
+     5. `Unassigned Staff & Empty Departments`: `LEFT OUTER JOIN` بيطلع الموظف اللي بدون قسم والقسم الفاضي (`Legal and Compliance`).
 3. **تاب 3 (`Payroll Transfer`) — الطالب 2 (75 ثانية):**
    - في **Quick Transfer**: جرب تحوّل لـ `Tarek Mostafa (FROZEN)` &rarr; يرفض ويعمل `ROLLBACK` والرصيد مايتغيرش. وبعدين حوّل لموظف `ACTIVE` &rarr; الرصيد يتحدث ويزيد سجل في **Transfer History**.
    - فعّل **Step-by-Step Mode**:

@@ -77,10 +77,10 @@ While Oracle OLTP handles real-time ACID transfers cleanly for thousands of empl
 2. **Map Phase (`map(key, line)`):** Each mapper reads a local HDFS block and emits `(dept_name, amount)` pairs:
    - `("Engineering", 21000)`
    - `("Engineering", 16500)`
-   - `("Finance & Payroll", 22000)`
+   - `("Finance and Payroll", 22000)`
 3. **Shuffle & Sort Phase:** The framework groups all values sharing the same department key:
    - `("Engineering", [21000, 16500, 15000, 2500])`
-   - `("Finance & Payroll", [22000, 12000])`
+   - `("Finance and Payroll", [22000, 12000])`
 4. **Reduce Phase (`reduce(dept_name, values[])`):** Sums each department's list and writes the final aggregate back to HDFS:
    - `("Engineering", 55000)`
-   - `("Finance & Payroll", 34000)`
+   - `("Finance and Payroll", 34000)`

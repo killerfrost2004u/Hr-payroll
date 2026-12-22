@@ -4,87 +4,76 @@
 -- Includes: Schema (5 tables), Seed Data, 5 Business Reports, and SAVEPOINT Demo.
 -- ============================================================================
 
-SET DEFINE OFF;
+-- 0. Safe Cleanup (Oracle 23ai / FreeSQL)
+DROP TABLE IF EXISTS payroll_transfers CASCADE CONSTRAINTS;
+DROP TABLE IF EXISTS bank_accounts     CASCADE CONSTRAINTS;
+DROP TABLE IF EXISTS former_employees  CASCADE CONSTRAINTS;
+DROP TABLE IF EXISTS employees         CASCADE CONSTRAINTS;
+DROP TABLE IF EXISTS departments       CASCADE CONSTRAINTS;
 
--- 0. Safe Cleanup (so re-running the script never fails)
-BEGIN
-    FOR t IN (
-        SELECT table_name
-        FROM user_tables
-        WHERE table_name IN ('PAYROLL_TRANSFERS', 'BANK_ACCOUNTS', 'FORMER_EMPLOYEES', 'EMPLOYEES', 'DEPARTMENTS')
-    ) LOOP
-        EXECUTE IMMEDIATE 'DROP TABLE ' || t.table_name || ' CASCADE CONSTRAINTS';
-    END LOOP;
-END;
-/
-
--- 1. Create Tables (Normalized 3NF Schema)
+-- 1. Create Tables (Simple 5-Table Schema)
 CREATE TABLE departments (
-    dept_id    NUMBER(4)     CONSTRAINT pk_departments PRIMARY KEY,
-    dept_name  VARCHAR2(50)  CONSTRAINT nn_dept_name NOT NULL CONSTRAINT uq_dept_name UNIQUE,
-    location   VARCHAR2(50)  CONSTRAINT nn_dept_loc  NOT NULL,
-    budget     NUMBER(12,2)  CONSTRAINT nn_dept_bud  NOT NULL CONSTRAINT chk_dept_budget CHECK (budget >= 0)
+    dept_id   NUMBER(4)    PRIMARY KEY,
+    dept_name VARCHAR2(50) NOT NULL UNIQUE,
+    location  VARCHAR2(50) NOT NULL
 );
 
 CREATE TABLE employees (
-    emp_id         NUMBER(6)     CONSTRAINT pk_employees PRIMARY KEY,
-    first_name     VARCHAR2(30)  CONSTRAINT nn_emp_fname NOT NULL,
-    last_name      VARCHAR2(30)  CONSTRAINT nn_emp_lname NOT NULL,
-    email          VARCHAR2(80)  CONSTRAINT nn_emp_email NOT NULL CONSTRAINT uq_emp_email UNIQUE,
-    job_title      VARCHAR2(50)  CONSTRAINT nn_emp_job   NOT NULL,
-    salary         NUMBER(10,2)  CONSTRAINT nn_emp_sal   NOT NULL CONSTRAINT chk_emp_salary CHECK (salary > 0),
-    commission_pct NUMBER(4,2)   CONSTRAINT chk_emp_comm CHECK (commission_pct BETWEEN 0 AND 1),
-    hire_date      DATE          CONSTRAINT nn_emp_hdate NOT NULL,
-    dept_id        NUMBER(4)     CONSTRAINT fk_emp_dept  REFERENCES departments(dept_id),
-    manager_id     NUMBER(6)     CONSTRAINT fk_emp_mgr   REFERENCES employees(emp_id)
+    emp_id     NUMBER(6)    PRIMARY KEY,
+    first_name VARCHAR2(30) NOT NULL,
+    last_name  VARCHAR2(30) NOT NULL,
+    email      VARCHAR2(80) NOT NULL UNIQUE,
+    job_title  VARCHAR2(50) NOT NULL,
+    salary     NUMBER(10,2) NOT NULL CHECK (salary > 0),
+    dept_id    NUMBER(4)    REFERENCES departments(dept_id),
+    manager_id NUMBER(6)    REFERENCES employees(emp_id)
 );
 
 CREATE TABLE bank_accounts (
-    account_id    NUMBER(6)     CONSTRAINT pk_bank_accounts PRIMARY KEY,
-    account_no    VARCHAR2(20)  CONSTRAINT nn_acc_no    NOT NULL CONSTRAINT uq_acc_no UNIQUE,
-    owner_name    VARCHAR2(80)  CONSTRAINT nn_acc_owner NOT NULL,
-    account_type  VARCHAR2(15)  CONSTRAINT nn_acc_type  NOT NULL CONSTRAINT chk_acc_type CHECK (account_type IN ('COMPANY', 'EMPLOYEE')),
-    emp_id        NUMBER(6)     CONSTRAINT fk_acc_emp   REFERENCES employees(emp_id),
-    balance       NUMBER(14,2)  CONSTRAINT nn_acc_bal   NOT NULL CONSTRAINT chk_acc_bal  CHECK (balance >= 0),
-    status        VARCHAR2(10)  DEFAULT 'ACTIVE' CONSTRAINT nn_acc_stat NOT NULL CONSTRAINT chk_acc_stat CHECK (status IN ('ACTIVE', 'FROZEN'))
+    account_id   NUMBER(6)    PRIMARY KEY,
+    account_no   VARCHAR2(20) NOT NULL UNIQUE,
+    owner_name   VARCHAR2(80) NOT NULL,
+    account_type VARCHAR2(15) NOT NULL CHECK (account_type IN ('COMPANY', 'EMPLOYEE')),
+    emp_id       NUMBER(6)    REFERENCES employees(emp_id),
+    balance      NUMBER(14,2) NOT NULL CHECK (balance >= 0),
+    status       VARCHAR2(10) DEFAULT 'ACTIVE' NOT NULL CHECK (status IN ('ACTIVE', 'FROZEN'))
 );
 
 CREATE TABLE payroll_transfers (
-    transfer_id      NUMBER(10)     CONSTRAINT pk_payroll_transfers PRIMARY KEY,
-    from_account_id  NUMBER(6)      CONSTRAINT nn_tx_from NOT NULL CONSTRAINT fk_tx_from REFERENCES bank_accounts(account_id),
-    to_account_id    NUMBER(6)      CONSTRAINT nn_tx_to   NOT NULL CONSTRAINT fk_tx_to   REFERENCES bank_accounts(account_id),
-    amount           NUMBER(12,2)   CONSTRAINT nn_tx_amt  NOT NULL CONSTRAINT chk_tx_amt CHECK (amount > 0),
-    transfer_type    VARCHAR2(15)   CONSTRAINT nn_tx_type NOT NULL CONSTRAINT chk_tx_type CHECK (transfer_type IN ('SALARY', 'BONUS', 'ADJUSTMENT')),
-    status           VARCHAR2(15)   CONSTRAINT nn_tx_stat NOT NULL CONSTRAINT chk_tx_stat CHECK (status IN ('COMMITTED', 'ROLLED_BACK', 'FAILED')),
-    note             VARCHAR2(200),
-    created_at       TIMESTAMP      DEFAULT CURRENT_TIMESTAMP CONSTRAINT nn_tx_ts NOT NULL
+    transfer_id     NUMBER(10)   PRIMARY KEY,
+    from_account_id NUMBER(6)    NOT NULL REFERENCES bank_accounts(account_id),
+    to_account_id   NUMBER(6)    NOT NULL REFERENCES bank_accounts(account_id),
+    amount          NUMBER(12,2) NOT NULL CHECK (amount > 0),
+    transfer_type   VARCHAR2(15) NOT NULL CHECK (transfer_type IN ('SALARY', 'BONUS', 'ADJUSTMENT')),
+    status          VARCHAR2(15) NOT NULL CHECK (status IN ('COMMITTED', 'ROLLED_BACK', 'FAILED')),
+    note            VARCHAR2(200),
+    created_at      TIMESTAMP    DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
 CREATE TABLE former_employees (
-    emp_id      NUMBER(6)     CONSTRAINT pk_former_emp PRIMARY KEY,
-    first_name  VARCHAR2(30)  CONSTRAINT nn_femp_fname NOT NULL,
-    last_name   VARCHAR2(30)  CONSTRAINT nn_femp_lname NOT NULL,
-    email       VARCHAR2(80)  CONSTRAINT nn_femp_email NOT NULL,
-    dept_name   VARCHAR2(50)  CONSTRAINT nn_femp_dept  NOT NULL
+    emp_id     NUMBER(6)    PRIMARY KEY,
+    first_name VARCHAR2(30) NOT NULL,
+    last_name  VARCHAR2(30) NOT NULL,
+    email      VARCHAR2(80) NOT NULL
 );
 
 -- 2. Seed Sample HR and Accounts Data
-INSERT INTO departments VALUES (10, 'Engineering',                         'Cairo',         500000.00);
-INSERT INTO departments VALUES (20, 'Finance ' || CHR(38) || ' Payroll',  'Alexandria',    300000.00);
-INSERT INTO departments VALUES (30, 'Human Resources',                     'Cairo',         200000.00);
-INSERT INTO departments VALUES (40, 'Data ' || CHR(38) || ' AI',          'Smart Village', 450000.00);
-INSERT INTO departments VALUES (50, 'Legal ' || CHR(38) || ' Compliance', 'New Capital',   150000.00);
+INSERT INTO departments VALUES (10, 'Engineering',          'Cairo');
+INSERT INTO departments VALUES (20, 'Finance and Payroll',  'Alexandria');
+INSERT INTO departments VALUES (30, 'Human Resources',      'Cairo');
+INSERT INTO departments VALUES (40, 'Data and AI',          'Smart Village');
+INSERT INTO departments VALUES (50, 'Legal and Compliance', 'New Capital');
 
-INSERT INTO employees VALUES (101, 'Ahmed',   'Hassan',  'ahmed.hassan@smarttech.eg',  'Chief Executive Officer', 28000.00, NULL, TO_DATE('2020-01-15', 'YYYY-MM-DD'), 10, NULL);
-INSERT INTO employees VALUES (102, 'Sara',    'Mansour', 'sara.mansour@smarttech.eg',  'Engineering Manager',     21000.00, 0.10, TO_DATE('2021-03-01', 'YYYY-MM-DD'), 10, 101);
-INSERT INTO employees VALUES (105, 'Mona',    'Youssef', 'mona.youssef@smarttech.eg',  'Finance Director',        22000.00, 0.15, TO_DATE('2020-07-10', 'YYYY-MM-DD'), 20, 101);
-INSERT INTO employees VALUES (107, 'Huda',    'Ibrahim', 'huda.ibrahim@smarttech.eg',  'HR Manager',              18000.00, 0.10, TO_DATE('2021-09-20', 'YYYY-MM-DD'), 30, 101);
-INSERT INTO employees VALUES (108, 'Youssef', 'Tarek',   'youssef.tarek@smarttech.eg', 'Data Engineer',           17500.00, 0.08, TO_DATE('2022-02-14', 'YYYY-MM-DD'), 40, 101);
-INSERT INTO employees VALUES (103, 'Omar',    'Khaled',  'omar.khaled@smarttech.eg',   'Senior Backend Engineer', 16500.00, NULL, TO_DATE('2022-05-12', 'YYYY-MM-DD'), 10, 102);
-INSERT INTO employees VALUES (104, 'Nour',    'El-Din',  'nour.eldin@smarttech.eg',    'Database Administrator',  15000.00, 0.05, TO_DATE('2023-01-08', 'YYYY-MM-DD'), 10, 102);
-INSERT INTO employees VALUES (106, 'Karim',   'Adel',    'karim.adel@smarttech.eg',    'Payroll Specialist',      12000.00, NULL, TO_DATE('2023-06-01', 'YYYY-MM-DD'), 20, 105);
-INSERT INTO employees VALUES (109, 'Salma',   'Nabil',   'salma.nabil@smarttech.eg',   'ML Analyst',              14000.00, NULL, TO_DATE('2024-01-10', 'YYYY-MM-DD'), 40, 108);
-INSERT INTO employees VALUES (110, 'Tarek',   'Mostafa', 'tarek.mostafa@smarttech.eg', 'Visiting Consultant',     11000.00, NULL, TO_DATE('2025-02-01', 'YYYY-MM-DD'), NULL, 102);
+INSERT INTO employees VALUES (101, 'Ahmed',   'Hassan',  'ahmed.hassan@smarttech.eg',  'Chief Executive Officer', 28000.00, 10,   NULL);
+INSERT INTO employees VALUES (102, 'Sara',    'Mansour', 'sara.mansour@smarttech.eg',  'Engineering Manager',     21000.00, 10,   101);
+INSERT INTO employees VALUES (105, 'Mona',    'Youssef', 'mona.youssef@smarttech.eg',  'Finance Director',        22000.00, 20,   101);
+INSERT INTO employees VALUES (107, 'Huda',    'Ibrahim', 'huda.ibrahim@smarttech.eg',  'HR Manager',              18000.00, 30,   101);
+INSERT INTO employees VALUES (108, 'Youssef', 'Tarek',   'youssef.tarek@smarttech.eg', 'Data Engineer',           17500.00, 40,   101);
+INSERT INTO employees VALUES (103, 'Omar',    'Khaled',  'omar.khaled@smarttech.eg',   'Senior Backend Engineer', 16500.00, 10,   102);
+INSERT INTO employees VALUES (104, 'Nour',    'El-Din',  'nour.eldin@smarttech.eg',    'Database Administrator',  15000.00, 10,   102);
+INSERT INTO employees VALUES (106, 'Karim',   'Adel',    'karim.adel@smarttech.eg',    'Payroll Specialist',      12000.00, 20,   105);
+INSERT INTO employees VALUES (109, 'Salma',   'Nabil',   'salma.nabil@smarttech.eg',   'ML Analyst',              14000.00, 40,   108);
+INSERT INTO employees VALUES (110, 'Tarek',   'Mostafa', 'tarek.mostafa@smarttech.eg', 'Visiting Consultant',     11000.00, NULL, 102);
 
 INSERT INTO bank_accounts VALUES (1,  'ACC-COMP-001', 'SmartTech Corp Treasury', 'COMPANY',  NULL, 250000.00, 'ACTIVE');
 INSERT INTO bank_accounts VALUES (2,  'ACC-EMP-101',  'Ahmed Hassan',            'EMPLOYEE', 101,  45000.00,  'ACTIVE');
@@ -107,10 +96,10 @@ VALUES (3, 1, 5, 15000.00, 'SALARY', 'COMMITTED', 'January Monthly Salary - Nour
 INSERT INTO payroll_transfers (transfer_id, from_account_id, to_account_id, amount, transfer_type, status, note)
 VALUES (4, 1, 4,  2500.00, 'BONUS',  'COMMITTED', 'Q1 Release Excellence Bonus - Omar Khaled');
 
-INSERT INTO former_employees VALUES (201, 'Mostafa', 'Samir',  'mostafa.samir@smarttech.eg',  'Engineering');
-INSERT INTO former_employees VALUES (202, 'Laila',   'Fathy',  'laila.fathy@smarttech.eg',    'Human Resources');
-INSERT INTO former_employees VALUES (103, 'Omar',    'Khaled', 'omar.khaled@smarttech.eg',    'Engineering');
-INSERT INTO former_employees VALUES (108, 'Youssef', 'Tarek',  'youssef.tarek@smarttech.eg',  'Data ' || CHR(38) || ' AI');
+INSERT INTO former_employees VALUES (201, 'Mostafa', 'Samir', 'mostafa.samir@smarttech.eg');
+INSERT INTO former_employees VALUES (202, 'Laila',   'Fathy', 'laila.fathy@smarttech.eg');
+INSERT INTO former_employees VALUES (103, 'Omar',    'Khaled', 'omar.khaled@smarttech.eg');
+INSERT INTO former_employees VALUES (108, 'Youssef', 'Tarek', 'youssef.tarek@smarttech.eg');
 
 COMMIT;
 
@@ -163,6 +152,14 @@ ORDER BY ID;
 SELECT emp_id AS ID, first_name || ' ' || last_name AS Full_Name, email AS Email
 FROM employees
 INTERSECT
+SELECT emp_id AS ID, first_name || ' ' || last_name AS Full_Name, email AS Email
+FROM former_employees
+ORDER BY ID;
+
+-- Report 4c: Current Staff Never in Former Employees (MINUS)
+SELECT emp_id AS ID, first_name || ' ' || last_name AS Full_Name, email AS Email
+FROM employees
+MINUS
 SELECT emp_id AS ID, first_name || ' ' || last_name AS Full_Name, email AS Email
 FROM former_employees
 ORDER BY ID;
