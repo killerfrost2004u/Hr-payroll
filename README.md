@@ -44,8 +44,7 @@ smart-hr-payroll-db2/
 │   │   └── App.tsx
 │   └── package.json
 ├── docs/
-│   ├── screenshots/                # Verified UI & Oracle FreeSQL screenshots
-│   └── STUDY_GUIDE_FOR_2_STUDENTS.md
+│   └── screenshots/                # Verified UI & Oracle FreeSQL screenshots
 └── README.md
 ```
 
