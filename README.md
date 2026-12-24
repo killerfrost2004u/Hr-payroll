@@ -1,19 +1,14 @@
 # Smart HR & Payroll
 
-A clean, offline-ready **HR & Payroll Transfer System** built with **React + TypeScript + SQLite WASM (`sql.js`)**, paired with authentic **Oracle SQL** scripts verified on Oracle FreeSQL.
+A clean, zero-build, offline-ready **HR & Payroll Transfer System** built with **plain HTML, CSS, and Vanilla JavaScript + SQLite WASM (`sql.js`)**, paired with a verified **Oracle SQL** script (`oracle_sql/full_oracle_demo.sql`).
 
 ---
 
-## 1-Command Offline Launch
+## Instant Offline Launch (Zero Install, Zero Server)
 
-```bash
-cd web-app
-npm install
-npm run dev
-```
+Simply **double-click `web-app/index.html`** to open it in any browser (works **100% offline** directly over `file://` with no `npm install`, no build step, and no local server required).
 
-Open the local URL printed by Vite (`http://localhost:5173`).  
-The `sql-wasm.wasm` runtime is bundled locally in `web-app/public/sql-wasm.wasm`, so the app runs **100% offline** with zero external network dependencies.
+SQLite WASM is embedded inside `web-app/lib/sql-wasm-inline.js`, so everything runs in-browser with zero external network dependencies.
 
 ---
 
@@ -34,15 +29,17 @@ smart-hr-payroll-db2/
 ├── oracle_sql/
 │   └── full_oracle_demo.sql        # Complete Oracle SQL script (schema, seed, 5 reports & SAVEPOINT demo)
 ├── web-app/
-│   ├── public/sql-wasm.wasm        # Local WASM runtime for offline browser SQL
-│   ├── src/
-│   │   ├── db/                     # sql.js engine wrapper, schemaSql, types
-│   │   ├── queries/queries.ts      # Single source of truth for all SQL queries
-│   │   ├── components/             # DataTable, StatCard, StatusBadge, SqlToggle
-│   │   ├── views/                  # EmployeesView, ReportsView, PayrollTransferView
-│   │   ├── utils/formatters.ts     # Formatting helpers
-│   │   └── App.tsx
-│   └── package.json
+│   ├── index.html                  # HTML shell (open directly offline)
+│   ├── css/
+│   │   └── styles.css              # Minimalist stylesheet (system fonts)
+│   ├── lib/
+│   │   └── sql-wasm-inline.js      # Self-contained SQLite WASM library
+│   └── js/
+│       ├── schema.js               # 5-table SQLite DDL & seed data
+│       ├── queries.js              # Centralized SQL queries & Oracle notes
+│       ├── db.js                   # Database wrapper & transaction control
+│       ├── ui.js                   # Reusable table, KPI, badge & SQL toggle helpers
+│       └── app.js                  # Tab routing, state & event handlers
 ├── docs/
 │   └── screenshots/                # Verified UI & Oracle FreeSQL screenshots
 └── README.md

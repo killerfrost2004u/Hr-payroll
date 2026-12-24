@@ -1,10 +1,10 @@
 /**
  * SQLite-compatible DDL & Seed SQL mirroring oracle_sql/full_oracle_demo.sql.
  * All constraints (PRIMARY KEY, FOREIGN KEY, SELF-FK, UNIQUE, CHECK, DEFAULT)
- * are preserved identically for authentic live browser execution.
+ * are preserved for authentic offline browser execution.
  */
-
-export const SCHEMA_SQL = `
+(function () {
+  const SCHEMA_SQL = `
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE departments (
@@ -53,7 +53,7 @@ CREATE TABLE former_employees (
 );
 `;
 
-export const SEED_SQL = `
+  const SEED_SQL = `
 INSERT INTO departments (dept_id, dept_name, location) VALUES
     (10, 'Engineering',          'Cairo'),
     (20, 'Finance and Payroll',  'Alexandria'),
@@ -98,3 +98,6 @@ INSERT INTO former_employees (emp_id, first_name, last_name, email) VALUES
     (103, 'Omar',    'Khaled', 'omar.khaled@smarttech.eg'),
     (108, 'Youssef', 'Tarek',  'youssef.tarek@smarttech.eg');
 `;
+
+  window.HR_SCHEMA = { SCHEMA_SQL, SEED_SQL };
+})();
